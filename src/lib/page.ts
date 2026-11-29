@@ -1,4 +1,5 @@
 import { getEmDashEntry, getSeoMeta } from "emdash";
+import { PAGE_SEO, SITE_URL } from "./seo";
 
 type AstroLike = {
 	url: URL;
@@ -14,10 +15,13 @@ export async function loadPage(Astro: AstroLike, slug: string) {
 	if (!page) return null;
 	if (Astro.cache?.enabled) Astro.cache.set(cacheHint as never);
 
+	// The SEO panel wins; then the copy in PAGE_SEO; then the page's own fields.
+	const defaults = PAGE_SEO[page.id];
 	const seo = getSeoMeta(page, {
-		siteUrl: Astro.url.origin,
+		siteUrl: SITE_URL,
 		path: `/${page.id}`,
-		defaultDescription: page.data.lead?.trim() || undefined,
+		defaultTitle: defaults?.title,
+		defaultDescription: defaults?.description || page.data.lead?.trim() || undefined,
 	});
 	return { page, seo };
 }

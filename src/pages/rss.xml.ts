@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
 import { getEmDashCollection } from "emdash";
+import { SITE_URL } from "../lib/seo";
 
 const SITE_TITLE = "株式会社もてなす";
 
@@ -12,8 +13,8 @@ function escapeXml(value: string): string {
 		.replace(/'/g, "&apos;");
 }
 
-export const GET: APIRoute = async ({ url }) => {
-	const origin = url.origin;
+export const GET: APIRoute = async () => {
+	const origin = SITE_URL;
 	const [posts, news] = await Promise.all([
 		getEmDashCollection("posts", { orderBy: { published_at: "desc" }, limit: 20 }),
 		getEmDashCollection("news", { orderBy: { published_at: "desc" }, limit: 20 }),

@@ -1,10 +1,11 @@
 ---
-import { Font } from "astro:assets";
 import { getMenuWithCacheHint, getSiteSettingsWithCacheHint } from "emdash";
 import { createPublicPageContext } from "emdash/page";
 import { EmDashBodyEnd, EmDashBodyStart, EmDashHead } from "emdash/ui";
 import Arrow from "../components/Arrow.astro";
 import { COMPANY } from "../lib/company";
+import { FONT_CSS_VERSION, fontPreloads } from "../lib/font-css";
+import { absoluteUrl, breadcrumbJsonLd, type Crumb, SITE_URL } from "../lib/seo";
 import { resolveSiteIdentity } from "../utils/site";
 import "../styles/global.css";
 
@@ -13,12 +14,15 @@ interface Props {
 	pageTitle?: string | null;
 	description?: string | null;
 	image?: string | null;
-	canonical?: string | null;
+	/** Canonical URL. Defaults to this path on SITE_URL; `false` omits the tag. */
+	canonical?: string | null | false;
 	robots?: string | null;
 	content?: { collection: string; id: string; slug?: string | null };
 	/** The page opens with full-bleed artwork, so the header floats over it. */
 	overlayHeader?: boolean;
 	pageType?: "website" | "article";
+	/** Visible breadcrumb trail after Home; also emitted as BreadcrumbList JSON-LD. */
+	breadcrumbs?: Crumb[];
 }
 
 const {
@@ -31,6 +35,7 @@ const {
 	content,
 	overlayHeader = false,
 	pageType = "website",
+	breadcrumbs,
 } = Astro.props;
 
 const [settingsResult, menuResult] = await Promise.all([
@@ -50,7 +55,12 @@ const fullTitle = title
 	: siteTitle;
 
 const WHITESPACE = /\s+/;
-const menuItems = menuResult.data?.items ?? [];
+// The blog has no posts yet, so it stays out of the navigation (and is
+// noindexed) until there is something to read, whatever the menu says.
+const HIDDEN_NAV_PATHS = new Set(["/blog"]);
+const menuItems = (menuResult.data?.items ?? []).filter(
+	(item) => !HIDDEN_NAV_PATHS.has(item.url.replace(/\/+$/, "")),
+);
 const isButton = (item: (typeof menuItems)[number]) =>
 	item.cssClasses?.split(WHITESPACE).includes("button") ?? false;
 const navLinks = menuItems.filter((item) => !isButton(item));
@@ -62,7 +72,11 @@ const isCurrent = (url: string) => {
 	return target === "/" ? path === "/" : path === target || path.startsWith(`${target}/`);
 };
 
-const defaultImage = new URL("/images/a001-1900.jpg", Astro.url.origin).href;
+// Every absolute URL comes from SITE_URL, never from the request host.
+const defaultImage = absoluteUrl("/images/a001-1900.jpg");
+const canonicalUrl = canonical === false ? null : (canonical ?? absoluteUrl(Astro.url.pathname));
+const breadcrumbLd = breadcrumbs && breadcrumbs.length > 0 ? breadcrumbJsonLd(breadcrumbs) : null;
+const preloads = fontPreloads(["--font-display", "--font-mono"]);
 const pageCtx = createPublicPageContext({
 	Astro,
 	kind: content ? "content" : "custom",
@@ -70,11 +84,12 @@ const pageCtx = createPublicPageContext({
 	title: fullTitle,
 	pageTitle: pageTitle ?? title ?? siteTitle,
 	description: description || siteTagline || undefined,
-	canonical: canonical ?? `${Astro.url.origin}${Astro.url.pathname}`,
+	canonical: canonicalUrl,
 	image: image ?? defaultImage,
 	content,
 	seo: { ogImage: image ?? defaultImage, robots },
 	siteName: siteTitle,
+	siteUrl: SITE_URL,
 });
 
 const year = new Date().getFullYear();
@@ -89,11 +104,12 @@ const year = new Date().getFullYear();
 		<title>{fullTitle}</title>
 		<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-		<link rel="alternate" type="application/rss+xml" title={`${siteTitle} ブログ`} href="/rss.xml" />
+		<link rel="alternate" type="application/rss+xml" title={`${siteTitle} お知らせ`} href="/rss.xml" />
 		<EmDashHead page={pageCtx} />
-		<Font cssVariable="--font-display" preload />
-		<Font cssVariable="--font-mono" preload />
-		<Font cssVariable="--font-jp" />
+		{breadcrumbLd && <script is:inline type="application/ld+json" set:html={JSON.stringify(breadcrumbLd)} />}
+		<slot name="head" />
+		{preloads.map(({ url, type }) => <link rel="preload" href={url} as="font" type={`font/${type}`} crossorigin />)}
+		<link rel="stylesheet" href={`/fonts.css?v=${FONT_CSS_VERSION}`} />
 	</head>
 	<body class:list={{ "has-overlay-header": overlayHeader }}>
 		<EmDashBodyStart page={pageCtx} />

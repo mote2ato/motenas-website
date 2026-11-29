@@ -12,6 +12,7 @@ if (!slug) return Astro.rewrite("/404");
 const result = await loadPage(Astro, slug);
 if (!result) return Astro.rewrite("/404");
 const { page, seo } = result;
+const crumbs = [{ href: `/${page.id}`, label: page.data.title }];
 ---
 
 <Base
@@ -22,6 +23,7 @@ const { page, seo } = result;
 	canonical={seo.canonical}
 	robots={seo.robots}
 	content={{ collection: "pages", id: page.data.id, slug: page.id }}
+	breadcrumbs={crumbs}
 >
 	<PageHeader
 		en={displayLines(page.data.title_en, page.id)}
@@ -29,7 +31,7 @@ const { page, seo } = result;
 		lead={page.data.lead}
 		titleEdit={page.edit.title}
 		leadEdit={page.edit.lead}
-		breadcrumb={[{ href: `/${page.id}`, label: page.data.title }]}
+		breadcrumb={crumbs}
 	/>
 
 	{

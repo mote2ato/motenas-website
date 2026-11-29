@@ -20,7 +20,11 @@ const items = entries.map((entry) => ({
 }));
 ---
 
-<Base title="お知らせ" description="株式会社もてなすからのお知らせです。">
+<Base
+	title="お知らせ"
+	description="株式会社もてなすからのお知らせです。事業内容の追加やWEBサイトの更新など、会社の最新情報を掲載しています。"
+	breadcrumbs={[{ href: "/news", label: "お知らせ" }]}
+>
 	<PageHeader en={["News"]} title="お知らせ" breadcrumb={[{ href: "/news", label: "お知らせ" }]} />
 	<section class="section container">
 		<EntryList items={items} empty="お知らせはまだありません。" />
