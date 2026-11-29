@@ -4,6 +4,7 @@ import {
 	buildEmail,
 	looksLikeSpam,
 	sendWithResend,
+	shouldSendContact,
 	validateContact,
 	verifyTurnstile,
 } from "../../lib/contact";
@@ -65,6 +66,9 @@ export const POST: APIRoute = async ({ request, redirect, url }) => {
 	if (Object.keys(errors).length > 0) {
 		return respond("invalid", { message: "入力内容をご確認ください。", errors }, 422);
 	}
+
+	// Nothing to read (no subject, no message): acknowledge as with spam, but don't mail.
+	if (!shouldSendContact(values)) return respond("sent", {}, 200);
 
 	if (!config.RESEND_API_KEY || !config.CONTACT_TO || !config.CONTACT_FROM) {
 		console.error("contact: mail delivery is not configured (RESEND_API_KEY / CONTACT_TO / CONTACT_FROM)");

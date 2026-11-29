@@ -67,6 +67,15 @@ export function validateContact(form: FormData): ValidationResult {
 }
 
 /**
+ * A submission with neither a subject nor a message carries nothing to act on.
+ * Some sending tools post a second, required-fields-only copy right after the
+ * real one; such submissions are acknowledged but not mailed.
+ */
+export function shouldSendContact(values: ContactValues): boolean {
+	return values.subject.trim() !== "" || values.message.trim() !== "";
+}
+
+/**
  * Cheap bot filter: a hidden field humans leave empty, and a render
  * timestamp that rejects instant submissions.
  */

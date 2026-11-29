@@ -5,6 +5,7 @@ import {
 	buildEmail,
 	looksLikeSpam,
 	sendWithResend,
+	shouldSendContact,
 	validateContact,
 	verifyTurnstile,
 } from "../src/lib/contact.ts";
@@ -41,6 +42,24 @@ test("validateContact rejects line breaks in header fields", () => {
 test("validateContact enforces the message length limit", () => {
 	const { errors } = validateContact(form({ name: "a", email: "a@b.co", message: "あ".repeat(5001) }));
 	assert.ok(errors.message);
+});
+
+test("shouldSendContact skips submissions with neither subject nor message", () => {
+	const { values, errors } = validateContact(
+		form({ name: "山田", email: "y@example.jp", subject: " ", message: "" }),
+	);
+	assert.deepEqual(errors, {});
+	assert.equal(shouldSendContact(values), false);
+});
+
+test("shouldSendContact sends when only the subject is filled in", () => {
+	const { values } = validateContact(form({ name: "山田", email: "y@example.jp", subject: "相談" }));
+	assert.equal(shouldSendContact(values), true);
+});
+
+test("shouldSendContact sends when only the message is filled in", () => {
+	const { values } = validateContact(form({ name: "山田", email: "y@example.jp", message: "本文" }));
+	assert.equal(shouldSendContact(values), true);
 });
 
 test("looksLikeSpam catches the honeypot, missing timestamp, and instant posts", () => {
