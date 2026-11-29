@@ -1,15 +1,31 @@
-# 株式会社もてなす
+import type { APIRoute } from "astro";
+import { BUSINESS_SUMMARY, COMPANY, REPRESENTATIVE } from "../lib/company";
+import { SITE_URL } from "../lib/seo";
+
+// Built at build time from SITE_URL and the company constants, so the URLs
+// and facts here always match the pages and their structured data.
+export const prerender = true;
+
+const BODY = `# 株式会社もてなす
 
 > 埼玉県さいたま市大宮区のマーケティングコンサルティング会社。中小企業・ひとり起業家向けに、AI導入支援、起業コンサルティング、新規事業向けデザインを提供する。自社メディアとして「AI時代のイラスト×マーケ研究室」と「ヨッパライ企画」を運営する。無料相談を実施中。
 
 ## 会社概要
 
 - 社名：株式会社もてなす（motenas.inc）
-- 所在地：〒330-0802 埼玉県さいたま市大宮区宮町1-5 銀座ビル7階
+- 所在地：${COMPANY.postalCode} ${COMPANY.address}
 - 営業時間：10:00-19:00（土・日・祝日除く）
-- 事業：マーケティングコンサルティング、AI導入支援、起業コンサルティング、デザイン、自社メディア運営
+- 設立：2012年10月26日
+- 代表取締役：${REPRESENTATIVE.name}
+- 事業内容：${BUSINESS_SUMMARY}
 
 「もてなす」という社名には、日本の伝統的な「おもてなし」の精神が込められています。語源は「表裏なし」（表裏のない気持ちでお客様を迎える）と、「モノを持って成し遂げる」（物や気持ちを用いて目的を達成する）です。
+
+## 代表プロフィール
+
+${REPRESENTATIVE.jobTitle} ${REPRESENTATIVE.name}
+
+${REPRESENTATIVE.career.map((line) => `- ${line}`).join("\n")}
 
 ## 事業内容の詳細
 
@@ -79,10 +95,13 @@ AIの導入、起業や新規事業の立ち上げ、デザインに関するご
 
 ## ページ一覧
 
-- トップページ：https://motenas.co.jp/
-- 事業内容：https://motenas.co.jp/service
-- 会社案内：https://motenas.co.jp/about
-- アクセス：https://motenas.co.jp/access
-- お知らせ：https://motenas.co.jp/news
-- ブログ：https://motenas.co.jp/blog
-- お問い合わせ：https://motenas.co.jp/contact
+- トップページ：${SITE_URL}/
+- 事業内容：${SITE_URL}/service
+- 会社案内：${SITE_URL}/about
+- アクセス：${SITE_URL}/access
+- お知らせ：${SITE_URL}/news
+- お問い合わせ：${SITE_URL}/contact
+`;
+
+export const GET: APIRoute = () =>
+	new Response(BODY, { headers: { "Content-Type": "text/plain; charset=utf-8" } });

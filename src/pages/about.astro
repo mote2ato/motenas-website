@@ -1,0 +1,153 @@
+---
+import { PortableText } from "emdash/ui";
+import Facts from "../components/Facts.astro";
+import PageHeader from "../components/PageHeader.astro";
+import SectionHead from "../components/SectionHead.astro";
+import Base from "../layouts/Base.astro";
+import { BUSINESS_SUMMARY, COMPANY, REPRESENTATIVE } from "../lib/company";
+import { displayLines, loadPage } from "../lib/page";
+import { absoluteUrl, ORGANIZATION_ID, PERSON_ID, personJsonLd } from "../lib/seo";
+
+const result = await loadPage(Astro, "about");
+if (!result) return Astro.rewrite("/404");
+const { page, seo } = result;
+
+// 会社概要の「所在地」「事業内容」が旧文面のままなら、全ページ共通の表記に揃える
+// （D1 は scripts/d1/ の SQL で新しい文面に更新する）。
+const LEGACY_FACTS: Record<string, { match: (value: string) => boolean; value: string }> = {
+	所在地: {
+		match: (value) => !value.includes("コワーキングスペース7F内"),
+		value: `${COMPANY.postalCode}\n${COMPANY.address}`,
+	},
+	事業内容: {
+		match: (value) => !value.includes("AI導入支援"),
+		value: BUSINESS_SUMMARY,
+	},
+};
+const facts = (page.data.facts ?? []).map((fact) => {
+	const legacy = LEGACY_FACTS[fact.label];
+	return legacy?.match(fact.value) ? { ...fact, value: legacy.value } : fact;
+});
+
+const crumbs = [{ href: "/about", label: page.data.title }];
+
+const aboutJsonLd = {
+	"@context": "https://schema.org",
+	"@graph": [
+		{
+			"@type": "AboutPage",
+			"@id": absoluteUrl("/about"),
+			url: absoluteUrl("/about"),
+			name: seo.title,
+			inLanguage: "ja",
+			isPartOf: { "@type": "WebSite", url: absoluteUrl("/") },
+			about: { "@id": ORGANIZATION_ID },
+			mainEntity: { "@id": PERSON_ID },
+		},
+		{
+			...personJsonLd(),
+			description: REPRESENTATIVE.career.join(""),
+		},
+	],
+};
+---
+
+<Base
+	title={seo.title}
+	pageTitle={page.data.title}
+	description={seo.description}
+	image={seo.ogImage}
+	canonical={seo.canonical}
+	robots={seo.robots}
+	content={{ collection: "pages", id: page.data.id, slug: page.id }}
+	breadcrumbs={crumbs}
+>
+	<script is:inline slot="head" type="application/ld+json" set:html={JSON.stringify(aboutJsonLd)} />
+
+	<PageHeader
+		en={displayLines(page.data.title_en, page.id)}
+		title={page.data.title}
+		lead={page.data.lead}
+		titleEdit={page.edit.title}
+		leadEdit={page.edit.lead}
+		breadcrumb={crumbs}
+	/>
+
+	<section class="section container profile" aria-label="代表プロフィール" id="representative">
+		<SectionHead en={["Profile"]} ja="代表プロフィール" />
+		<div class="profile__body">
+			<p class="profile__name">
+				<span class="caption profile__role">{REPRESENTATIVE.jobTitle}</span>
+				<span class="heading-sm">{REPRESENTATIVE.name}</span>
+			</p>
+			<ul class="profile__career" role="list">
+				{REPRESENTATIVE.career.map((line) => <li>{line}</li>)}
+			</ul>
+		</div>
+	</section>
+
+	{
+		page.data.content && page.data.content.length > 0 && (
+			<section class="section container">
+				<div class="prose" {...page.edit.content}>
+					<PortableText value={page.data.content} />
+				</div>
+			</section>
+		)
+	}
+
+	{
+		facts.length > 0 && (
+			<section class="section container" aria-labelledby="company-title">
+				<h2 class="heading facts-title" id="company-title">会社概要</h2>
+				<Facts items={facts} edit={page.edit.facts} />
+			</section>
+		)
+	}
+</Base>
+
+<style>
+	.profile {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+		gap: 32px 64px;
+	}
+
+	.profile__body {
+		display: grid;
+		align-content: start;
+		gap: 24px;
+	}
+
+	.profile__name {
+		display: grid;
+		gap: 8px;
+	}
+
+	.profile__role {
+		color: var(--color-ash);
+	}
+
+	.profile__career {
+		padding: 0;
+		list-style: none;
+		border-top: 1px solid var(--color-hairline);
+	}
+
+	.profile__career li {
+		padding: 18px 0;
+		border-bottom: 1px solid var(--color-hairline);
+		font-size: 14px;
+		line-height: 1.9;
+	}
+
+	.facts-title {
+		margin-bottom: 32px;
+	}
+
+	@media (max-width: 860px) {
+		.profile {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

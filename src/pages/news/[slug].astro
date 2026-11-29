@@ -2,6 +2,8 @@
 import { decodeSlug, getEmDashEntry, getSeoMeta } from "emdash";
 import Article from "../../components/Article.astro";
 import Base from "../../layouts/Base.astro";
+import { isoDate } from "../../lib/format";
+import { absoluteUrl, excerptFromPortableText, NEWS_SEO, ORGANIZATION_ID, personJsonLd, SITE_URL } from "../../lib/seo";
 
 const slug = decodeSlug(Astro.params.slug);
 if (!slug) return Astro.rewrite("/404");
@@ -10,7 +12,47 @@ const { entry, cacheHint } = await getEmDashEntry("news", slug);
 if (!entry) return Astro.rewrite("/404");
 if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
 
-const seo = getSeoMeta(entry, { siteUrl: Astro.url.origin, path: `/news/${entry.id}` });
+// The SEO panel wins; then NEWS_SEO; then the opening paragraph, so each
+// article gets its own description instead of the site tagline.
+const defaults = NEWS_SEO[entry.id];
+const seo = getSeoMeta(entry, {
+	siteUrl: SITE_URL,
+	path: `/news/${entry.id}`,
+	defaultTitle: defaults?.title,
+	defaultDescription: defaults?.description || excerptFromPortableText(entry.data.content),
+});
+
+const url = absoluteUrl(`/news/${entry.id}`);
+const published = isoDate(entry.data.publishedAt);
+const modified = isoDate(entry.data.updatedAt) ?? published;
+const crumbs = [
+	{ href: "/news", label: "お知らせ" },
+	{ href: `/news/${entry.id}`, label: entry.data.title },
+];
+
+// The full BlogPosting lives here (author with job title and profile URL,
+// dates, publisher logo). The page is rendered as a "website" page so
+// EmDashHead does not add a second, thinner BlogPosting.
+const articleJsonLd = {
+	"@context": "https://schema.org",
+	"@type": "BlogPosting",
+	"@id": `${url}#article`,
+	headline: entry.data.title,
+	description: seo.description ?? undefined,
+	image: seo.ogImage ?? absoluteUrl("/images/a001-1900.jpg"),
+	url,
+	datePublished: published,
+	dateModified: modified,
+	inLanguage: "ja",
+	author: personJsonLd(),
+	publisher: {
+		"@type": "Organization",
+		"@id": ORGANIZATION_ID,
+		name: "株式会社もてなす",
+		logo: { "@type": "ImageObject", url: absoluteUrl("/icon-512.png") },
+	},
+	mainEntityOfPage: { "@type": "WebPage", "@id": url },
+};
 ---
 
 <Base
@@ -21,7 +63,8 @@ const seo = getSeoMeta(entry, { siteUrl: Astro.url.origin, path: `/news/${entry.
 	canonical={seo.canonical}
 	robots={seo.robots}
 	content={{ collection: "news", id: entry.data.id, slug: entry.id }}
-	pageType="article"
+	breadcrumbs={crumbs}
 >
-	<Article entry={entry} section={{ href: "/news", label: "お知らせ", en: "News" }} />
+	<script is:inline slot="head" type="application/ld+json" set:html={JSON.stringify(articleJsonLd)} />
+	<Article entry={entry} section={{ href: "/news", label: "お知らせ", en: "News" }} showAuthor />
 </Base>

@@ -10,6 +10,14 @@ const term = await getTerm("category", slug);
 if (!term) return Astro.rewrite("/404");
 ---
 
-<Base title={`${term.label} | ブログ`} description={`「${term.label}」の記事一覧です。`}>
+<Base
+	title={`${term.label} | ブログ`}
+	description={`「${term.label}」の記事一覧です。`}
+	robots="noindex"
+	breadcrumbs={[
+		{ href: "/blog", label: "ブログ" },
+		{ href: `/blog/category/${term.slug}`, label: term.label },
+	]}
+>
 	<BlogIndex category={{ slug: term.slug, label: term.label }} />
 </Base>

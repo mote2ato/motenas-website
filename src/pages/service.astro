@@ -5,6 +5,7 @@ import Arrow from "../components/Arrow.astro";
 import PageHeader from "../components/PageHeader.astro";
 import Base from "../layouts/Base.astro";
 import { loadPage } from "../lib/page";
+import { absoluteUrl, ORGANIZATION_ID, PAGE_SEO } from "../lib/seo";
 
 const [result, servicesResult] = await Promise.all([
 	loadPage(Astro, "service"),
@@ -16,29 +17,90 @@ const page = result?.page;
 const seo = result?.seo;
 const services = servicesResult.entries;
 
-// 自社メディア2件は、公式サイトのトップページのサムネイルを添える。
-const serviceThumbs: Record<string, { src: string; alt: string }> = {
-	aimslab: { src: "/images/services/aimslab.jpg", alt: "AI時代のイラスト×マーケ研究室（note）のトップページ" },
-	"yopparai-kikaku": { src: "/images/services/yopparai-kikaku.jpg", alt: "ヨッパライ企画のトップページ" },
+// 見出しと導入文。CMS の値が旧文面のままなら、この文面を使う
+// （D1 は scripts/d1/ の SQL で新しい文面に更新する）。
+const LEGACY_TITLE = "事業内容";
+const LEGACY_LEAD = "株式会社もてなすでは、以下の事業を行っております。";
+const H1 = "AI導入支援・起業コンサルティング・デザイン事業";
+const LEAD =
+	"株式会社もてなすは、さいたま市大宮区を拠点に、中小企業・ひとり起業家のAI導入支援、起業コンサルティング、新規事業向けデザインを行っています。あわせて、自社メディア「AI時代のイラスト×マーケ研究室」と「ヨッパライ企画」を運営しています。";
+const rawTitle = page?.data.title?.trim();
+const title = rawTitle && rawTitle !== LEGACY_TITLE ? rawTitle : H1;
+const rawLead = page?.data.lead?.trim();
+const lead = rawLead && rawLead !== LEGACY_LEAD ? rawLead : LEAD;
+const crumbs = [{ href: "/service", label: "事業内容" }];
+
+// 各事業の「サービス内容」「期待できる効果」の見出し。事業ごとに固有の名前にする。
+const groupHeadings: Record<string, { items: string; outcomes: string }> = {
+	"startup-consulting": { items: "起業コンサルティングの支援内容", outcomes: "起業コンサルティングで期待できる効果" },
+	"ai-adoption": { items: "AI導入支援の支援内容", outcomes: "AI導入支援で期待できる効果" },
+	design: { items: "デザイン制作の対応範囲", outcomes: "デザイン制作で期待できる効果" },
+	aimslab: { items: "研究室の発信とコミュニティ", outcomes: "研究室で得られること" },
+	"yopparai-kikaku": { items: "ヨッパライ企画の掲載内容", outcomes: "ヨッパライ企画で得られること" },
 };
+const headingsFor = (id: string, name: string) =>
+	groupHeadings[id] ?? { items: `${name}の内容`, outcomes: `${name}で期待できる効果` };
+
+// 自社メディア2件は、公式サイトのトップページのサムネイルを添える（WebP、幅違い2種）。
+const serviceThumbs: Record<string, { name: string; alt: string }> = {
+	aimslab: { name: "aimslab", alt: "AI時代のイラスト×マーケ研究室（note）のトップページ" },
+	"yopparai-kikaku": { name: "yopparai-kikaku", alt: "ヨッパライ企画のトップページ" },
+};
+
+// 主要3事業の Service。名前・説明・内容はページに表示しているものと同じ値を使う。
+const serviceTypes: Record<string, string> = {
+	"ai-adoption": "AI導入支援・AI活用コンサルティング",
+	"startup-consulting": "起業・新規事業コンサルティング",
+	design: "ブランディング・Webデザイン",
+};
+const serviceGraph = services
+	.filter((service) => service.id in serviceTypes)
+	.map((service) => ({
+		"@type": "Service",
+		"@id": absoluteUrl(`/service#${service.id}`),
+		name: service.data.title,
+		serviceType: serviceTypes[service.id],
+		description: service.data.summary,
+		provider: { "@id": ORGANIZATION_ID },
+		areaServed: [
+			{ "@type": "City", name: "さいたま市" },
+			{ "@type": "Country", name: "JP" },
+		],
+		url: absoluteUrl(`/service#${service.id}`),
+		...(service.data.items && service.data.items.length > 0
+			? {
+					hasOfferCatalog: {
+						"@type": "OfferCatalog",
+						name: headingsFor(service.id, service.data.title).items,
+						itemListElement: service.data.items.map((item) => ({
+							"@type": "Offer",
+							itemOffered: { "@type": "Service", name: item.name, description: item.description ?? undefined },
+						})),
+					},
+				}
+			: {}),
+	}));
+const serviceJsonLd = { "@context": "https://schema.org", "@graph": serviceGraph };
 ---
 
 <Base
-	title={seo?.title ?? "事業内容"}
-	pageTitle={page?.data.title ?? "事業内容"}
-	description={seo?.description}
+	title={seo?.title ?? "AI導入支援・起業コンサルティング・デザイン｜事業内容｜株式会社もてなす"}
+	pageTitle={title}
+	description={seo?.description ?? PAGE_SEO.service.description}
 	image={seo?.ogImage}
 	canonical={seo?.canonical}
 	robots={seo?.robots}
 	content={page ? { collection: "pages", id: page.data.id, slug: page.id } : undefined}
+	breadcrumbs={crumbs}
 >
+	{serviceGraph.length > 0 && <script is:inline slot="head" type="application/ld+json" set:html={JSON.stringify(serviceJsonLd)} />}
 	<PageHeader
 		en={["Service"]}
-		title={page?.data.title ?? "事業内容"}
-		lead={page?.data.lead}
+		title={title}
+		lead={lead}
 		titleEdit={page?.edit.title}
 		leadEdit={page?.edit.lead}
-		breadcrumb={[{ href: "/service", label: page?.data.title ?? "事業内容" }]}
+		breadcrumb={crumbs}
 	>
 		{
 			services.length > 0 && (
@@ -70,13 +132,21 @@ const serviceThumbs: Record<string, { src: string; alt: string }> = {
 					{serviceThumbs[service.id] && (
 						<figure class="service__thumb">
 							<a href={service.data.url ? sanitizeHref(service.data.url) : undefined} target="_blank" rel="noopener noreferrer">
-								<img
-									src={serviceThumbs[service.id].src}
-									alt={serviceThumbs[service.id].alt}
-									width="1200"
-									height="799"
-									loading="lazy"
-								/>
+								<picture>
+									<source
+										type="image/webp"
+										srcset={`/images/services/${serviceThumbs[service.id].name}-600.webp 600w, /images/services/${serviceThumbs[service.id].name}-1200.webp 1200w`}
+										sizes="(max-width: 860px) 100vw, 60vw"
+									/>
+									<img
+										src={`/images/services/${serviceThumbs[service.id].name}.jpg`}
+										alt={serviceThumbs[service.id].alt}
+										width="1200"
+										height="799"
+										loading="lazy"
+										decoding="async"
+									/>
+								</picture>
 							</a>
 						</figure>
 					)}
@@ -95,7 +165,7 @@ const serviceThumbs: Record<string, { src: string; alt: string }> = {
 
 					{service.data.items && service.data.items.length > 0 && (
 						<div class="service__group">
-							<h3 class="caption">サービス内容</h3>
+							<h3 class="caption">{headingsFor(service.id, service.data.title).items}</h3>
 							<dl class="service__list" {...service.edit.items}>
 								{service.data.items.map((item) => (
 									<div class="service__row">
@@ -109,7 +179,7 @@ const serviceThumbs: Record<string, { src: string; alt: string }> = {
 
 					{service.data.outcomes && service.data.outcomes.length > 0 && (
 						<div class="service__group">
-							<h3 class="caption">期待できる効果</h3>
+							<h3 class="caption">{headingsFor(service.id, service.data.title).outcomes}</h3>
 							<dl class="service__list" {...service.edit.outcomes}>
 								{service.data.outcomes.map((item) => (
 									<div class="service__row">

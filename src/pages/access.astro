@@ -6,10 +6,14 @@ import PageHeader from "../components/PageHeader.astro";
 import Base from "../layouts/Base.astro";
 import { COMPANY } from "../lib/company";
 import { loadPage } from "../lib/page";
+import { PAGE_SEO } from "../lib/seo";
 
 const result = await loadPage(Astro, "access");
 const page = result?.page;
 const seo = result?.seo;
+
+const title = page?.data.title ?? "アクセス";
+const crumbs = [{ href: "/access", label: title }];
 
 const query = encodeURIComponent(COMPANY.mapQuery);
 const embedUrl = `https://maps.google.com/maps?q=${query}&hl=ja&z=17&output=embed`;
@@ -17,21 +21,22 @@ const mapUrl = `https://www.google.com/maps/search/?api=1&query=${query}`;
 ---
 
 <Base
-	title={seo?.title ?? "アクセス"}
-	pageTitle={page?.data.title ?? "アクセス"}
-	description={seo?.description}
+	title={seo?.title ?? "アクセス（JR大宮駅東口徒歩1分）｜株式会社もてなす"}
+	pageTitle={title}
+	description={seo?.description ?? PAGE_SEO.access.description}
 	image={seo?.ogImage}
 	canonical={seo?.canonical}
 	robots={seo?.robots}
 	content={page ? { collection: "pages", id: page.data.id, slug: page.id } : undefined}
+	breadcrumbs={crumbs}
 >
 	<PageHeader
 		en={["Access"]}
-		title={page?.data.title ?? "アクセス"}
+		title={title}
 		lead={page?.data.lead}
 		titleEdit={page?.edit.title}
 		leadEdit={page?.edit.lead}
-		breadcrumb={[{ href: "/access", label: page?.data.title ?? "アクセス" }]}
+		breadcrumb={crumbs}
 	/>
 
 	<section class="section container access">

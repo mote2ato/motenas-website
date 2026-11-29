@@ -1,6 +1,7 @@
 ---
 import type { ContentEntry } from "emdash";
 import { Image, PortableText } from "emdash/ui";
+import { REPRESENTATIVE } from "../lib/company";
 import { formatDate, isoDate } from "../lib/format";
 import Arrow from "./Arrow.astro";
 
@@ -15,13 +16,18 @@ interface Props {
 	}>;
 	section: { href: string; label: string; en: string };
 	terms?: { slug: string; label: string }[];
+	/** Show the representative as the author (news is written by them). */
+	showAuthor?: boolean;
 }
 
-const { entry, section, terms = [] } = Astro.props;
+const { entry, section, terms = [], showAuthor = false } = Astro.props;
 const published = entry.data.publishedAt;
 const updated = entry.data.updatedAt;
+// News always shows both dates; other articles only when the update is later.
 const showUpdated =
-	published && updated && formatDate(updated) !== formatDate(published) && updated > published;
+	published &&
+	updated &&
+	(showAuthor || (formatDate(updated) !== formatDate(published) && updated > published));
 ---
 
 <article class="article">
@@ -29,11 +35,25 @@ const showUpdated =
 		<nav class="caption article__crumbs" aria-label="パンくずリスト">
 			<a href="/">Home</a>
 			<span aria-hidden="true">/</span>
-			<a href={section.href}>{section.en}</a>
+			<a href={section.href}>{section.label}</a>
+			<span aria-hidden="true">/</span>
+			<a href={`${section.href}/${entry.id}`} aria-current="page">{entry.data.title}</a>
 		</nav>
 		<div class="article__meta mono">
-			{published && <time datetime={isoDate(published)}>{formatDate(published)}</time>}
-			{showUpdated && <span class="muted">更新 {formatDate(updated)}</span>}
+			{
+				published && (
+					<span>
+						公開日 <time datetime={isoDate(published)}>{formatDate(published)}</time>
+					</span>
+				)
+			}
+			{
+				showUpdated && (
+					<span class="muted">
+						更新日 <time datetime={isoDate(updated)}>{formatDate(updated)}</time>
+					</span>
+				)
+			}
 			{
 				terms.map((term) => (
 					<a href={`/blog/category/${term.slug}`} class="article__term">
@@ -43,6 +63,15 @@ const showUpdated =
 			}
 		</div>
 		<h1 class="article__title" {...entry.edit.title}>{entry.data.title}</h1>
+		{
+			showAuthor && (
+				<p class="article__author caption">
+					著者：<a href="/about#representative" class="text-link" rel="author">
+						{REPRESENTATIVE.jobTitle} {REPRESENTATIVE.name}
+					</a>
+				</p>
+			)
+		}
 	</header>
 
 	{
@@ -75,7 +104,12 @@ const showUpdated =
 
 	.article__crumbs {
 		display: flex;
+		flex-wrap: wrap;
 		gap: 8px;
+		color: var(--color-ash);
+	}
+
+	.article__author {
 		color: var(--color-ash);
 	}
 

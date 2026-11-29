@@ -33,6 +33,8 @@ export default defineConfig({
 			name: "Inter",
 			cssVariable: "--font-display",
 			weights: [400],
+			// Latin only: Japanese text falls through to Noto Sans JP.
+			subsets: ["latin"],
 			fallbacks: ["sans-serif"],
 		},
 		{
@@ -40,6 +42,7 @@ export default defineConfig({
 			name: "JetBrains Mono",
 			cssVariable: "--font-mono",
 			weights: [400],
+			subsets: ["latin"],
 			fallbacks: ["monospace"],
 		},
 		{

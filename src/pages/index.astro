@@ -6,27 +6,21 @@ import SectionHead from "../components/SectionHead.astro";
 import StackTitle from "../components/StackTitle.astro";
 import Base from "../layouts/Base.astro";
 import { COMPANY } from "../lib/company";
+import { absoluteUrl, ORGANIZATION_ID, organizationJsonLd } from "../lib/seo";
 
-const [servicesResult, newsResult, postsResult] = await Promise.all([
+const [servicesResult, newsResult] = await Promise.all([
 	getEmDashCollection("services", { orderBy: { sort_order: "asc" }, limit: 12 }),
 	getEmDashCollection("news", { orderBy: { published_at: "desc" }, limit: 4 }),
-	getEmDashCollection("posts", { orderBy: { published_at: "desc" }, limit: 4 }),
 ]);
 
 if (Astro.cache?.enabled) {
 	Astro.cache.set(servicesResult.cacheHint);
 	Astro.cache.set(newsResult.cacheHint);
-	Astro.cache.set(postsResult.cacheHint);
 }
 
 const services = servicesResult.entries;
 const news = newsResult.entries.map((entry) => ({
 	href: `/news/${entry.id}`,
-	title: entry.data.title,
-	date: entry.data.publishedAt,
-}));
-const posts = postsResult.entries.map((entry) => ({
-	href: `/blog/${entry.id}`,
 	title: entry.data.title,
 	date: entry.data.publishedAt,
 }));
@@ -73,30 +67,15 @@ const webPageJsonLd = {
 	"@context": "https://schema.org",
 	"@type": "WebPage",
 	name: "さいたま市のAI導入支援・起業コンサルティング｜株式会社もてなす",
-	url: new URL("/", Astro.url.origin).href,
+	url: absoluteUrl("/"),
 	datePublished: "2026-10-22",
-	dateModified: "2026-11-25",
+	dateModified: "2026-11-30",
 	inLanguage: "ja",
-	isPartOf: { "@type": "WebSite", url: Astro.url.origin },
+	isPartOf: { "@type": "WebSite", url: absoluteUrl("/") },
+	about: { "@id": ORGANIZATION_ID },
 };
 
-const jsonLd = {
-	"@context": "https://schema.org",
-	"@type": "Organization",
-	name: COMPANY.name,
-	alternateName: COMPANY.nameEn,
-	url: Astro.url.origin,
-	sameAs: ["https://note.com/aimslab", "https://yopparai-kikaku.com/"],
-	logo: new URL("/icon-512.png", Astro.url.origin).href,
-	address: {
-		"@type": "PostalAddress",
-		postalCode: COMPANY.postalCode.replace("〒", ""),
-		addressRegion: "埼玉県",
-		addressLocality: "さいたま市大宮区",
-		streetAddress: "宮町1-5 銀座ビル7階",
-		addressCountry: "JP",
-	},
-};
+const jsonLd = organizationJsonLd();
 ---
 
 <Base overlayHeader title="さいたま市のAI導入支援・起業コンサルティング｜株式会社もてなす" description="中小企業・ひとり起業家のための、実装できるAIとコンセプト。AI導入支援、起業コンサルティング、新規事業向けデザインの株式会社もてなす。">
@@ -205,16 +184,11 @@ const jsonLd = {
 	</section>
 
 	<!-- News & Journal -->
-	<section class="section container updates" aria-label="お知らせとブログ">
+	<section class="section container updates" aria-label="お知らせ">
 		<div class="updates__col">
 			<SectionHead index="03" en={["News"]} ja="お知らせ" />
 			<EntryList items={news} empty="お知らせはまだありません。" />
 			<a href="/news" class="text-link updates__more">お知らせ一覧 <Arrow /></a>
-		</div>
-		<div class="updates__col">
-			<SectionHead index="04" en={["Journal"]} ja="ブログ" />
-			<EntryList items={posts} empty="ブログ記事は準備中です。" />
-			<a href="/blog" class="text-link updates__more">ブログ一覧 <Arrow /></a>
 		</div>
 	</section>
 
@@ -232,7 +206,7 @@ const jsonLd = {
 
 	<!-- FAQ -->
 	<section class="section container" aria-label="よくある質問">
-		<SectionHead index="05" en={["FAQ"]} ja="よくある質問" />
+		<SectionHead index="04" en={["FAQ"]} ja="よくある質問" />
 		<div class="faq">
 			{
 				faqs.map((faq) => (
@@ -250,7 +224,7 @@ const jsonLd = {
 
 	<!-- Summary -->
 	<section class="section container section--summary" aria-label="まとめ">
-		<p class="caption summary__head">06 Summary ― まとめ</p>
+		<p class="caption summary__head">05 Summary ― まとめ</p>
 		<div class="summary">
 			<p class="summary__text">
 				株式会社もてなすとは、さいたま市大宮区を拠点とするマーケティングコンサルティング会社です。中小企業とひとり起業家の、AI導入と事業づくりを支援します。
@@ -270,7 +244,7 @@ const jsonLd = {
 
 	<!-- Contact -->
 	<section class="section container cta" aria-labelledby="cta-title">
-		<p class="caption">07 Contact</p>
+		<p class="caption">06 Contact</p>
 		<StackTitle lines={["Let's build", "it together."]} />
 		<h2 id="cta-title" class="heading">AIで未来を創る、あなたのビジネスパートナー</h2>
 		<p class="lead measure">
@@ -489,28 +463,8 @@ const jsonLd = {
 		line-height: 2.1;
 	}
 
-	.updates {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 72px 56px;
-	}
-
-	.updates__col :global(.entry-list__row) {
-		grid-template-columns: 1fr auto;
-	}
-
-	.updates__col :global(.entry-list__meta) {
-		grid-column: 1 / -1;
-	}
-
 	.updates__more {
 		margin-top: 24px;
-	}
-
-	@media (max-width: 960px) {
-		.updates {
-			grid-template-columns: 1fr;
-		}
 	}
 
 	.band {

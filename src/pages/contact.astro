@@ -7,6 +7,7 @@ import Base from "../layouts/Base.astro";
 import { COMPANY } from "../lib/company";
 import { LIMITS } from "../lib/contact";
 import { loadPage } from "../lib/page";
+import { absoluteUrl, ORGANIZATION_ID, PAGE_SEO } from "../lib/seo";
 
 const result = await loadPage(Astro, "contact");
 const page = result?.page;
@@ -17,28 +18,65 @@ const status = Astro.url.searchParams.get("status");
 const renderedAt = Date.now();
 const mailto = `mailto:info@motenas.co.jp`;
 
+// 導入文が旧文面（起業の相談のみ）のままなら、受け付ける相談をすべて書いた文面を使う
+// （D1 は scripts/d1/ の SQL で新しい文面に更新する）。
+const LEAD =
+	"AI導入支援、起業コンサルティング、新規事業向けデザインに関するご質問やご相談、無料相談のお申し込み、メディアからの取材・インタビューのご依頼など、お気軽にご連絡ください。";
+const rawLead = page?.data.lead?.trim();
+const lead = rawLead && rawLead.includes("AI導入支援") ? rawLead : LEAD;
+const title = page?.data.title ?? "お問い合わせ";
+const crumbs = [{ href: "/contact", label: title }];
+
+const contactJsonLd = {
+	"@context": "https://schema.org",
+	"@type": "ContactPage",
+	"@id": absoluteUrl("/contact"),
+	url: absoluteUrl("/contact"),
+	name: seo?.title ?? title,
+	description: lead,
+	inLanguage: "ja",
+	isPartOf: { "@type": "WebSite", url: absoluteUrl("/") },
+	about: { "@id": ORGANIZATION_ID },
+	mainEntity: {
+		"@type": "ContactPoint",
+		contactType: "customer support",
+		email: "info@motenas.co.jp",
+		url: absoluteUrl("/contact"),
+		availableLanguage: "ja",
+		areaServed: "JP",
+		hoursAvailable: {
+			"@type": "OpeningHoursSpecification",
+			dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+			opens: "10:00",
+			closes: "19:00",
+		},
+	},
+};
+
 // The form depends on the render timestamp, so never serve it from a cache.
 Astro.response.headers.set("Cache-Control", "no-store");
 ---
 
 <Base
-	title={seo?.title ?? "お問い合わせ"}
-	pageTitle={page?.data.title ?? "お問い合わせ"}
-	description={seo?.description}
+	title={seo?.title ?? "お問い合わせ・無料相談｜株式会社もてなす"}
+	pageTitle={title}
+	description={seo?.description ?? PAGE_SEO.contact.description}
 	image={seo?.ogImage}
 	canonical={seo?.canonical}
 	robots={seo?.robots}
 	content={page ? { collection: "pages", id: page.data.id, slug: page.id } : undefined}
+	breadcrumbs={crumbs}
 >
+	<script is:inline slot="head" type="application/ld+json" set:html={JSON.stringify(contactJsonLd)} />
 	{turnstileSiteKey && <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer />}
 
 	<PageHeader
 		en={["Contact"]}
-		title={page?.data.title ?? "お問い合わせ"}
-		lead={page?.data.lead}
+		title={title}
+		lead={lead}
 		titleEdit={page?.edit.title}
 		leadEdit={page?.edit.lead}
-		breadcrumb={[{ href: "/contact", label: page?.data.title ?? "お問い合わせ" }]}
+		breadcrumb={crumbs}
 	/>
 
 	<section class="section container contact">

@@ -3,6 +3,12 @@ import BlogIndex from "../../components/BlogIndex.astro";
 import Base from "../../layouts/Base.astro";
 ---
 
-<Base title="ブログ" description="AI活用、新規事業、起業について、株式会社もてなすが現場で得た知見を発信しています。">
+<!-- 記事が揃うまでは検索結果に出さない（ナビゲーションからも外している）。 -->
+<Base
+	title="ブログ"
+	description="AI活用、新規事業、起業について、株式会社もてなすが現場で得た知見を発信しています。"
+	robots="noindex"
+	breadcrumbs={[{ href: "/blog", label: "ブログ" }]}
+>
 	<BlogIndex />
 </Base>

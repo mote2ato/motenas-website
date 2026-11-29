@@ -2,6 +2,7 @@
 import { decodeSlug, getEmDashEntry, getSeoMeta } from "emdash";
 import Article from "../../components/Article.astro";
 import Base from "../../layouts/Base.astro";
+import { SITE_URL } from "../../lib/seo";
 
 const slug = decodeSlug(Astro.params.slug);
 if (!slug) return Astro.rewrite("/404");
@@ -11,7 +12,7 @@ if (!entry) return Astro.rewrite("/404");
 if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
 
 const seo = getSeoMeta(entry, {
-	siteUrl: Astro.url.origin,
+	siteUrl: SITE_URL,
 	path: `/blog/${entry.id}`,
 	defaultDescription: entry.data.excerpt?.trim() || undefined,
 });
