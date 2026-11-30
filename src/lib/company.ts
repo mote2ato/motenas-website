@@ -32,7 +32,7 @@ export const REPRESENTATIVE = {
 		"現在は、個人事業主・中小企業向けのマーケティングコンサルティングとAI導入支援を主な業務としています。",
 		"2025年8月、DTP Transit のオンライン講座に登壇。note「AI時代のイラスト×マーケ研究室」での発信や、酒場メディア「ヨッパライ企画」の運営も行っています。",
 	],
-	image: "/images/representative-922.jpg",
+	image: "/images/representative-square-1122.jpg",
 	knowsAbout: ["マーケティングコンサルティング", "AI導入支援", "デザイン", "起業コンサルティング"],
 } as const;
 
