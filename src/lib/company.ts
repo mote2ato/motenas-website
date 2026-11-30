@@ -19,17 +19,20 @@ export const COMPANY = {
 
 /**
  * The representative's profile. Only facts the company has confirmed belong
- * here: it feeds both the About page and the Person JSON-LD. No portrait.
+ * here: it feeds both the About page and the Person JSON-LD.
  */
 export const REPRESENTATIVE = {
 	name: "阿藤 大介",
 	jobTitle: "代表取締役",
 	career: [
-		"フリーランスデザイナーとして8年活動したのち、2012年に株式会社もてなすを創業。",
-		"協同組合日本イラストレーション協会の元理事・初代東日本支部長。3,000人以上のクリエイターと交流してきました。",
-		"現在は、中小企業・個人事業主向けのマーケティングコンサルティングとAI導入支援を主な業務としています。",
-		"2025年8月、DTP Transit のオンライン講座に登壇。",
+		"長野県中野市出身。埼玉工業大学 工学部情報工学科を卒業後、モバイルコンテンツの画像制作に携わり、2004年にフリーランスのデザイナーとして独立。",
+		"フリーランス時代は、Webサイトや印刷物、ゲーム関連のデザインを手がけ、湘南工科大学の非常勤講師（2006〜2008年）も務めました。",
+		"2012年、さいたま市大宮区に株式会社もてなすを創業し、代表取締役に就任。",
+		"協同組合日本イラストレーション協会（JILLA）の元理事・初代東日本支部長。これまでに3,000人以上のクリエイターと交流し、相談に応じてきました。",
+		"現在は、個人事業主・中小企業向けのマーケティングコンサルティングとAI導入支援を主な業務としています。",
+		"2025年8月、DTP Transit のオンライン講座に登壇。note「AI時代のイラスト×マーケ研究室」での発信や、酒場メディア「ヨッパライ企画」の運営も行っています。",
 	],
+	image: "/images/representative-922.jpg",
 	knowsAbout: ["マーケティングコンサルティング", "AI導入支援", "デザイン", "起業コンサルティング"],
 } as const;
 

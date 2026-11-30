@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BUSINESS_SUMMARY, COMPANY } from "../src/lib/company.ts";
+import { BUSINESS_SUMMARY, COMPANY, REPRESENTATIVE } from "../src/lib/company.ts";
 import { canonicalRedirect } from "../src/lib/redirect.ts";
 import {
 	absoluteUrl,
@@ -9,6 +9,7 @@ import {
 	NEWS_SEO,
 	organizationJsonLd,
 	PAGE_SEO,
+	personJsonLd,
 	SITE_URL,
 } from "../src/lib/seo.ts";
 import { latest, sitemapIndexXml, urlsetXml } from "../src/lib/sitemap.ts";
@@ -133,4 +134,10 @@ test("sitemaps use canonical absolute URLs", () => {
 	assert.ok(xml.includes("<lastmod>2026-11-30T00:00:00.000Z</lastmod>"));
 	assert.ok(xml.includes("<loc>https://motenas.co.jp/news</loc>"));
 	assert.ok(sitemapIndexXml([{ path: "/sitemap-pages.xml" }]).includes("https://motenas.co.jp/sitemap-pages.xml"));
+});
+
+test("Person JSON-LD carries the portrait as an absolute URL", () => {
+	const person = personJsonLd();
+	assert.equal(person.image, `${SITE_URL}${REPRESENTATIVE.image}`);
+	assert.equal(REPRESENTATIVE.career.length, 6);
 });

@@ -45,13 +45,14 @@ export function postalAddressJsonLd() {
 	};
 }
 
-/** The representative as a Person node (no image: there is no portrait). */
+/** The representative as a Person node, with the portrait as an absolute URL. */
 export function personJsonLd() {
 	return {
 		"@type": "Person",
 		"@id": PERSON_ID,
 		name: REPRESENTATIVE.name,
 		jobTitle: REPRESENTATIVE.jobTitle,
+		image: absoluteUrl(REPRESENTATIVE.image),
 		url: absoluteUrl("/about"),
 		worksFor: { "@id": ORGANIZATION_ID },
 		knowsAbout: [...REPRESENTATIVE.knowsAbout],
